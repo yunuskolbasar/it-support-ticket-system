@@ -1,0 +1,102 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1><%= title %></h1>
+  <a class="button" href="/tickets/new">Report a problem</a>
+</div>
+
+<form method="get" action="/tickets" class="filters" aria-label="Filter tickets">
+  <div class="field field-wide">
+    <label for="q">Search title or description</label>
+    <input id="q" name="q" type="search" value="<%= filters.q || '' %>">
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any</option>
+      <option value="active"<%= filters.status === 'active' ? ' selected' : '' %>>Active</option>
+      <% for (const s of statuses) { %><option<%= filters.status === s ? ' selected' : '' %>><%= s %></option><% } %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="priority">Priority</label>
+    <select id="priority" name="priority">
+      <option value="">Any</option>
+      <% for (const p of priorities) { %><option<%= filters.priority === p ? ' selected' : '' %>><%= p %></option><% } %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">Any</option>
+      <% for (const c of categories) { %><option value="<%= c.id %>"<%= filters.category === String(c.id) ? ' selected' : '' %>><%= c.name %></option><% } %>
+    </select>
+  </div>
+  <% if (staff) { %>
+    <div class="field">
+      <label for="assignee">Assignee</label>
+      <select id="assignee" name="assignee">
+        <option value="">Anyone</option>
+        <option value="me"<%= filters.assignee === 'me' ? ' selected' : '' %>>Assigned to me</option>
+        <option value="none"<%= filters.assignee === 'none' ? ' selected' : '' %>>Unassigned</option>
+        <% for (const u of staffUsers) { %><option value="<%= u.id %>"<%= filters.assignee === String(u.id) ? ' selected' : '' %>><%= u.name %></option><% } %>
+      </select>
+    </div>
+  <% } %>
+  <div class="field">
+    <label for="sla">SLA</label>
+    <select id="sla" name="sla">
+      <option value="">Any</option>
+      <% for (const [value, label] of Object.entries(slaLabels)) { %><option value="<%= value %>"<%= filters.sla === value ? ' selected' : '' %>><%= label %></option><% } %>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="button">Apply filters</button>
+    <% if (filtered) { %><a href="/tickets">Clear filters</a><% } %>
+  </div>
+</form>
+
+<% if (!tickets.length) { %>
+  <section class="panel empty">
+    <% if (filtered) { %>
+      <h2>No tickets match these filters</h2>
+      <p>Change a filter or <a href="/tickets">clear all filters</a> to see every ticket.</p>
+    <% } else if (staff) { %>
+      <h2>The queue is empty</h2>
+      <p>New tickets from requesters will appear here.</p>
+    <% } else { %>
+      <h2>You have no tickets</h2>
+      <p>When something is not working, <a href="/tickets/new">report a problem</a> and follow it here.</p>
+    <% } %>
+  </section>
+<% } else { %>
+  <p class="result-count"><%= tickets.length %> <%= tickets.length === 1 ? 'ticket' : 'tickets' %></p>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Ticket</th>
+        <th scope="col">Status</th>
+        <th scope="col">Priority</th>
+        <th scope="col">Category</th>
+        <% if (staff) { %><th scope="col">Requester</th><% } %>
+        <th scope="col">Assignee</th>
+        <th scope="col">SLA</th>
+        <th scope="col">Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% for (const t of tickets) { %>
+        <tr>
+          <td data-label="Ticket"><a href="/tickets/<%= t.id %>"><span class="ref"><%= ref(t.id) %></span> <%= t.title %></a></td>
+          <td data-label="Status"><%= t.status %></td>
+          <td data-label="Priority"><%= t.priority %></td>
+          <td data-label="Category"><%= t.category_name %></td>
+          <% if (staff) { %><td data-label="Requester"><%= t.requester_name %></td><% } %>
+          <td data-label="Assignee"><%= t.assignee_name || 'Unassigned' %></td>
+          <td data-label="SLA"><span class="sla sla-<%= t.slaWorst %>"><%= slaLabels[t.slaWorst] %></span></td>
+          <td data-label="Created"><%= formatDate(t.created_at) %></td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+<% } %>
+<%- include('partials/footer') %>

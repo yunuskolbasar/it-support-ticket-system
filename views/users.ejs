@@ -1,0 +1,67 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Users</h1>
+</div>
+<% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+<% if (errors.list) { %><p class="alert alert-error" role="alert"><%= errors.list %></p><% } %>
+
+<section class="panel">
+  <h2>Accounts and roles</h2>
+  <p class="panel-note">Requesters see only their own tickets. Support agents work the whole queue. Administrators can also manage accounts.</p>
+  <table class="table">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th></tr></thead>
+    <tbody>
+      <% for (const u of users) { %>
+        <tr>
+          <td data-label="Name"><%= u.name %><%= u.id === user.id ? ' (you)' : '' %></td>
+          <td data-label="Email"><%= u.email %></td>
+          <td data-label="Role">
+            <form method="post" action="/users/<%= u.id %>/role" class="inline-form" data-busy="Saving...">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="visually-hidden" for="role-<%= u.id %>">Role for <%= u.name %></label>
+              <select id="role-<%= u.id %>" name="role">
+                <% for (const r of roles) { %><option value="<%= r %>"<%= u.role === r ? ' selected' : '' %>><%= roleNames[r] %></option><% } %>
+              </select>
+              <button type="submit" class="button button-secondary">Update role</button>
+            </form>
+          </td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel narrow" id="add-user">
+  <h2>Add a user</h2>
+  <% if (Object.keys(errors).some((k) => k !== 'list')) { %>
+    <p class="alert alert-error" role="alert">The account was not created. Fix the fields marked below.</p>
+  <% } %>
+  <form method="post" action="/users#add-user" class="form" data-busy="Creating account..." novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field<%= errors.name ? ' has-error' : '' %>">
+      <label for="name">Full name</label>
+      <input id="name" name="name" type="text" maxlength="100" required value="<%= values.name || '' %>"<%- errors.name ? ' aria-invalid="true" aria-describedby="name-error"' : '' %>>
+      <% if (errors.name) { %><p class="field-error" id="name-error"><%= errors.name %></p><% } %>
+    </div>
+    <div class="field<%= errors.email ? ' has-error' : '' %>">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" maxlength="254" required autocomplete="off" value="<%= values.email || '' %>"<%- errors.email ? ' aria-invalid="true" aria-describedby="email-error"' : '' %>>
+      <% if (errors.email) { %><p class="field-error" id="email-error"><%= errors.email %></p><% } %>
+    </div>
+    <div class="field<%= errors.role ? ' has-error' : '' %>">
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        <% for (const r of roles) { %><option value="<%= r %>"<%= values.role === r ? ' selected' : '' %>><%= roleNames[r] %></option><% } %>
+      </select>
+      <% if (errors.role) { %><p class="field-error"><%= errors.role %></p><% } %>
+    </div>
+    <div class="field<%= errors.password ? ' has-error' : '' %>">
+      <label for="password">Initial password</label>
+      <p class="hint" id="password-hint">At least 12 characters. Share it with the person directly.</p>
+      <input id="password" name="password" type="password" required autocomplete="new-password" aria-describedby="password-hint<%= errors.password ? ' password-error' : '' %>"<%- errors.password ? ' aria-invalid="true"' : '' %>>
+      <% if (errors.password) { %><p class="field-error" id="password-error"><%= errors.password %></p><% } %>
+    </div>
+    <button type="submit" class="button">Create account</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

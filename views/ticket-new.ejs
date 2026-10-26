@@ -1,0 +1,45 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Report a problem</h1>
+</div>
+<section class="panel narrow">
+  <% if (Object.keys(errors).length) { %>
+    <p class="alert alert-error" role="alert">The ticket was not saved. Fix the fields marked below.</p>
+  <% } %>
+  <form method="post" action="/tickets" class="form" data-busy="Saving ticket..." novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field<%= errors.title ? ' has-error' : '' %>">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" maxlength="150" required value="<%= values.title || '' %>"<%- errors.title ? ' aria-invalid="true" aria-describedby="title-error"' : '' %>>
+      <% if (errors.title) { %><p class="field-error" id="title-error"><%= errors.title %></p><% } %>
+    </div>
+    <div class="field<%= errors.description ? ' has-error' : '' %>">
+      <label for="description">What is happening?</label>
+      <p class="hint" id="description-hint">Include what you were doing, any error message, and when it started.</p>
+      <textarea id="description" name="description" rows="7" maxlength="5000" required aria-describedby="description-hint<%= errors.description ? ' description-error' : '' %>"<%- errors.description ? ' aria-invalid="true"' : '' %>><%= values.description || '' %></textarea>
+      <% if (errors.description) { %><p class="field-error" id="description-error"><%= errors.description %></p><% } %>
+    </div>
+    <div class="field-row">
+      <div class="field<%= errors.category ? ' has-error' : '' %>">
+        <label for="category">Category</label>
+        <select id="category" name="category" required<%- errors.category ? ' aria-invalid="true" aria-describedby="category-error"' : '' %>>
+          <option value="">Choose a category</option>
+          <% for (const c of categories) { %><option value="<%= c.id %>"<%= values.category === String(c.id) ? ' selected' : '' %>><%= c.name %></option><% } %>
+        </select>
+        <% if (errors.category) { %><p class="field-error" id="category-error"><%= errors.category %></p><% } %>
+      </div>
+      <div class="field<%= errors.priority ? ' has-error' : '' %>">
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority" required<%- errors.priority ? ' aria-invalid="true" aria-describedby="priority-error"' : '' %>>
+          <% for (const p of priorities) { %><option<%= values.priority === p ? ' selected' : '' %>><%= p %></option><% } %>
+        </select>
+        <% if (errors.priority) { %><p class="field-error" id="priority-error"><%= errors.priority %></p><% } %>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button">Submit ticket</button>
+      <a href="/tickets">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | IT Support Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="<%= user ? '/dashboard' : '/login' %>">IT Support Desk</a>
+    <% if (user) { %>
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <% const links = [['/dashboard', 'Dashboard'], ['/tickets', staff ? 'Ticket queue' : 'My tickets'], ['/tickets/new', 'New ticket']];
+           if (user.role === 'admin') links.push(['/users', 'Users']); %>
+        <ul>
+          <% for (const [href, label] of links) { %>
+            <li><a href="<%= href %>"<%- currentPath === href ? ' aria-current="page"' : '' %>><%= label %></a></li>
+          <% } %>
+        </ul>
+        <div class="session">
+          <span class="session-name"><%= user.name %> <span class="role">(<%= { user: 'Requester', agent: 'Support agent', admin: 'Administrator' }[user.role] %>)</span></span>
+          <form method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="button-link">Sign out</button>
+          </form>
+        </div>
+      </nav>
+    <% } %>
+  </div>
+</header>
+<main id="main" class="page">

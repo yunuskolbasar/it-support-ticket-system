@@ -1,0 +1,121 @@
+<%- include('partials/header') %>
+<p class="back"><a href="/tickets"><%= staff ? 'Back to the queue' : 'Back to my tickets' %></a></p>
+<div class="page-head">
+  <h1><span class="ref"><%= ref(ticket.id) %></span> <%= ticket.title %></h1>
+</div>
+<% if (typeof notice !== 'undefined' && notice) { %>
+  <p class="alert alert-ok" role="status"><%= notice %></p>
+<% } %>
+
+<div class="ticket-layout">
+  <div class="ticket-main">
+    <section class="panel">
+      <h2>Description</h2>
+      <p class="prewrap"><%= ticket.description %></p>
+      <p class="meta">Raised by <%= ticket.requester_name %> on <%= formatDate(ticket.created_at) %></p>
+    </section>
+
+    <section class="panel" id="timeline">
+      <h2>Activity</h2>
+      <% if (!timeline.length) { %>
+        <p class="empty-line">No replies or changes yet. <%= staff ? 'A comment or status change records the first response.' : 'The service desk will reply here.' %></p>
+      <% } else { %>
+        <ol class="timeline">
+          <% for (const item of timeline) { %>
+            <% if (item.kind === 'comment') { %>
+              <li class="timeline-comment<%= item.actor_role !== 'user' ? ' from-staff' : '' %>">
+                <p class="meta"><strong><%= item.actor_name %></strong><%= item.actor_role !== 'user' ? ' (service desk)' : '' %>, <%= formatDate(item.created_at) %></p>
+                <p class="prewrap"><%= item.body %></p>
+              </li>
+            <% } else { %>
+              <li class="timeline-event">
+                <p class="meta"><%= item.actor_name %> changed <%= item.field %>
+                  <% if (item.old_value) { %>from <strong><%= item.old_value %></strong><% } %>
+                  to <strong><%= item.new_value || 'Unassigned' %></strong>, <%= formatDate(item.created_at) %></p>
+              </li>
+            <% } %>
+          <% } %>
+        </ol>
+      <% } %>
+
+      <% if (ticket.status === 'Closed') { %>
+        <p class="empty-line">This ticket is closed. <a href="/tickets/new">Report a new problem</a> if it happens again.</p>
+      <% } else { %>
+        <form method="post" action="/tickets/<%= ticket.id %>/comments" class="form comment-form" data-busy="Posting...">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field<%= commentError ? ' has-error' : '' %>">
+            <label for="body">Add a comment</label>
+            <textarea id="body" name="body" rows="4" maxlength="5000" required<%- commentError ? ' aria-invalid="true" aria-describedby="body-error"' : '' %>><%= commentBody %></textarea>
+            <% if (commentError) { %><p class="field-error" id="body-error"><%= commentError %></p><% } %>
+          </div>
+          <button type="submit" class="button">Post comment</button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+
+  <aside class="ticket-side">
+    <section class="panel">
+      <h2>Details</h2>
+      <dl class="details">
+        <dt>Status</dt><dd><%= ticket.status %></dd>
+        <dt>Priority</dt><dd><%= ticket.priority %></dd>
+        <dt>Category</dt><dd><%= ticket.category_name %></dd>
+        <dt>Requester</dt><dd><%= ticket.requester_name %></dd>
+        <dt>Assignee</dt><dd><%= ticket.assignee_name || 'Unassigned' %></dd>
+        <dt>Last update</dt><dd><%= formatDate(ticket.updated_at) %></dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>SLA</h2>
+      <dl class="details">
+        <dt>Response target</dt>
+        <dd><%= ticket.response_hours %> h, due <%= formatDate(ticket.sla.response.dueAt) %></dd>
+        <dt>Response</dt>
+        <dd><%- include('partials/sla', { target: ticket.sla.response }) %><% if (ticket.first_response_at) { %> <span class="due">at <%= formatDate(ticket.first_response_at) %></span><% } %></dd>
+        <dt>Resolution target</dt>
+        <dd><%= ticket.resolution_hours %> h, due <%= formatDate(ticket.sla.resolution.dueAt) %></dd>
+        <dt>Resolution</dt>
+        <dd><%- include('partials/sla', { target: ticket.sla.resolution }) %><% if (ticket.resolved_at) { %> <span class="due">at <%= formatDate(ticket.resolved_at) %></span><% } %></dd>
+      </dl>
+    </section>
+
+    <% if (staff) { %>
+      <section class="panel">
+        <h2>Manage ticket</h2>
+        <% if (updateError) { %><p class="alert alert-error" role="alert"><%= updateError %></p><% } %>
+        <form method="post" action="/tickets/<%= ticket.id %>/update" class="form" data-busy="Saving...">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="field">
+            <label for="m-status">Status</label>
+            <select id="m-status" name="status">
+              <% for (const s of statuses) { %><option<%= ticket.status === s ? ' selected' : '' %>><%= s %></option><% } %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m-priority">Priority</label>
+            <select id="m-priority" name="priority">
+              <% for (const p of priorities) { %><option<%= ticket.priority === p ? ' selected' : '' %>><%= p %></option><% } %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m-category">Category</label>
+            <select id="m-category" name="category">
+              <% for (const c of categories) { %><option value="<%= c.id %>"<%= ticket.category_id === c.id ? ' selected' : '' %>><%= c.name %></option><% } %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m-assignee">Assignee</label>
+            <select id="m-assignee" name="assignee">
+              <option value="">Unassigned</option>
+              <% for (const u of staffUsers) { %><option value="<%= u.id %>"<%= ticket.assignee_id === u.id ? ' selected' : '' %>><%= u.name %><%= u.id === user.id ? ' (you)' : '' %></option><% } %>
+            </select>
+          </div>
+          <button type="submit" class="button">Save changes</button>
+        </form>
+      </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('partials/footer') %>

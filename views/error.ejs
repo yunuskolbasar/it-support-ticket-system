@@ -1,0 +1,7 @@
+<%- include('partials/header') %>
+<section class="message-page">
+  <h1><%= title %></h1>
+  <p><%= message %></p>
+  <p><a href="<%= user ? '/dashboard' : '/login' %>"><%= user ? 'Back to the dashboard' : 'Go to sign in' %></a></p>
+</section>
+<%- include('partials/footer') %>

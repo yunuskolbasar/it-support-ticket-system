@@ -1,0 +1,80 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <a class="button" href="/tickets/new">Report a problem</a>
+</div>
+
+<ul class="counts" aria-label="Ticket counts">
+  <li><a href="/tickets?status=active"><span class="count-value"><%= activeCount %></span> active</a></li>
+  <% if (staff) { %>
+    <li><a href="/tickets?status=active&assignee=none"><span class="count-value"><%= unassigned %></span> unassigned</a></li>
+    <li><a href="/tickets?status=active&assignee=me"><span class="count-value"><%= mine %></span> assigned to you</a></li>
+  <% } %>
+  <li><a class="<%= breached ? 'count-danger' : '' %>" href="/tickets?status=active&sla=breached"><span class="count-value"><%= breached %></span> SLA breached</a></li>
+  <li><a class="<%= atRisk ? 'count-warning' : '' %>" href="/tickets?status=active&sla=at_risk"><span class="count-value"><%= atRisk %></span> SLA at risk</a></li>
+</ul>
+
+<% if (total === 0) { %>
+  <section class="panel empty">
+    <h2>No tickets yet</h2>
+    <% if (staff) { %>
+      <p>Tickets raised by requesters will appear here with their SLA state.</p>
+    <% } else { %>
+      <p>When something is not working, report it and follow the progress here.</p>
+      <p><a class="button" href="/tickets/new">Report a problem</a></p>
+    <% } %>
+  </section>
+<% } else { %>
+  <section class="panel">
+    <h2>Needs attention</h2>
+    <p class="panel-note">Active tickets that have breached an SLA target or have less than a quarter of the time left.</p>
+    <% if (!attention.length) { %>
+      <p class="empty-line">No active ticket is breached or close to its SLA target.</p>
+    <% } else { %>
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Ticket</th><th scope="col">Priority</th><th scope="col">Response</th><th scope="col">Resolution</th><th scope="col">Assignee</th></tr>
+        </thead>
+        <tbody>
+          <% for (const t of attention) { %>
+            <tr>
+              <td data-label="Ticket"><a href="/tickets/<%= t.id %>"><span class="ref"><%= ref(t.id) %></span> <%= t.title %></a></td>
+              <td data-label="Priority"><%= t.priority %></td>
+              <td data-label="Response"><div><%- include('partials/sla', { target: t.sla.response }) %> <span class="due">due <%= formatDate(t.sla.response.dueAt) %></span></div></td>
+              <td data-label="Resolution"><div><%- include('partials/sla', { target: t.sla.resolution }) %> <span class="due">due <%= formatDate(t.sla.resolution.dueAt) %></span></div></td>
+              <td data-label="Assignee"><%= t.assignee_name || 'Unassigned' %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+
+  <div class="breakdowns">
+    <section class="panel">
+      <h2>All tickets by status</h2>
+      <ul class="breakdown">
+        <% for (const s of byStatus) { %>
+          <li><a href="/tickets?status=<%= encodeURIComponent(s.name) %>"><%= s.name %></a><span><%= s.count %></span></li>
+        <% } %>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Active tickets by priority</h2>
+      <ul class="breakdown">
+        <% for (const p of byPriority) { %>
+          <li><a href="/tickets?status=active&priority=<%= p.name %>"><%= p.name %></a><span><%= p.count %></span></li>
+        <% } %>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Active tickets by category</h2>
+      <ul class="breakdown">
+        <% for (const c of byCategory) { %>
+          <li><a href="/tickets?status=active&category=<%= c.id %>"><%= c.name %></a><span><%= c.count %></span></li>
+        <% } %>
+      </ul>
+    </section>
+  </div>
+<% } %>
+<%- include('partials/footer') %>
